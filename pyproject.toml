@@ -1,0 +1,16 @@
+[project]
+name = "ml-anime-reccomendation"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "ipykernel>=6.29.5",
+    "nltk>=3.9.1",
+    "pandas>=2.0.3",
+    "pathlib>=1.0.1",
+    "scikit-learn>=1.3.2",
+    "scikit-surprise>=1.1.4",
+    "streamlit>=1.40.1",
+    "surprise>=0.1",
+]
