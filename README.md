@@ -1,52 +1,50 @@
 # Anime Hybrid Recommender System
 
-Sistem rekomendasi anime berbasis **Hybrid** (Content-Based Filtering + Collaborative Filtering) menggunakan dataset MyAnimeList 2020.
+A **Hybrid** anime recommendation system (combining Content-Based Filtering and Collaborative Filtering) utilizing the MyAnimeList 2020 dataset.
 
 ## Overview
 
-Project ini dibuat untuk tujuan pembelajaran sistem rekomendasi. Sistem menggabungkan dua pendekatan:
-- **Content-Based Filtering (CBF)**: Menggunakan fitur konten anime (synopsis, genres, studios, source, rating, type) dengan TF-IDF, Vectorize, Feature Group dan One-Hot Encoding, lalu mengatur bobot setiap fitur kemudian menggabungkannya lalu menghitung cosine similarity-nya.
-- **Collaborative Filtering (CF)**: Model SVD dilatih dengan library Surprise menggunakan subsample data user rating.
+This project was developed for educational purposes regarding recommendation systems. The system integrates two approaches:
+- **Content-Based Filtering (CBF)**: Utilizes anime content features (synopsis, genres, studios, source, rating, type) via TF-IDF, vectorization, feature grouping, and One-Hot Encoding; it assigns weights to each feature, combines them, and calculates cosine similarity.
+- **Collaborative Filtering (CF)**: An SVD model trained using the Surprise library on a subsample of user rating data.
 
-## Arsitektur
+## Architecture
 ```
 User Input (Guest Mode)
-├── Pilih anime favorit dari dropdown
+├── Select favorite anime from dropdown
 │
-├── CBF: Cari anime mirip berdasarkan konten
+├── CBF: Find similar anime based on content
 │
 ├── CF: Fans-based approach
-│   └── Cari user lain yang suka anime sama → lihat anime apa yang mereka juga suka
+│   └── Find other users who like the same anime → see what other anime they like
 │
-└── Hybrid: Weighted average (alpha) dari skor CBF dan CF
+└── Hybrid: Weighted average (alpha) of CBF and CF scores
 ```
 
 
 ## Dataset
 MyAnimeList 2020 - <https://www.kaggle.com/datasets/hernan4444/anime-recommendation-database-2020>
 
-Subsample dilakukan dengan mengambil maksimal ~652 rating per anime untuk menjaga representasi setiap anime.
-
-## Model
+Subsampling was performed by taking a maximum of ~652 ratings per anime to maintain representation for each title. ## Model
 
 ### CBF
-- **Features**: Synopsis, Genres, Studios, Source, Rating (usia), Type
-- **Weight manual**: Synopsis (0.50), Genres (0.30), Studios (0.05), Source (0.05), Rating (0.05), Type (0.05)
-- **Similarity**: Cosine Similarity pada combined weighted matrix
+- **Features**: Synopsis, Genres, Studios, Source, Rating (age), Type
+- **Manual weights**: Synopsis (0.50), Genres (0.30), Studios (0.05), Source (0.05), Rating (0.05), Type (0.05)
+- **Similarity**: Cosine Similarity on the combined weighted matrix
 
 ### CF
-- **Algorithm**: SVD (Singular Value Decomposition) dari library Surprise
-- **Training**: Pada subsample 5 juta rating dengan skala 1-10
+- **Algorithm**: SVD (Singular Value Decomposition) from the Surprise library
+- **Training**: On a subsample of 5 million ratings (scale 1–10)
 - **Reader**: Rating scale (1, 10)
 
-## Cara Menjalankan
+## How to Run
 
 ```bash
 # 1. Install dependencies
 uv sync
 
-# 2. Pastikan model dan data sudah ada di folder model/ dan data/processed/
+# 2. Ensure the model and data are present in the model/ and data/processed/ folders
 
-# 3. Jalankan Streamlit
+# 3. Run Streamlit
 uv run streamlit run src/app.py
 ```
