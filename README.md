@@ -56,12 +56,16 @@ The weights are not all equal because not every field carries the same amount of
 3. Drop pseudo-values in `Genres`, `Type`, and `Rating`, then drop rows without a synopsis.
 4. Normalize text: lowercase, remove punctuation and stopwords, then lemmatize.
 
+These steps run in `notebooks/01_Preprocessing.ipynb`, which writes `data/processed/anime_cleaned.csv`.
+
 ### Vectorization and similarity
 
 - TF-IDF for synopsis (up to 5,000 features, unigrams and bigrams), genres (100 features), and studios (200 features).
 - One-Hot Encoding for source, age rating, and type.
 - Weighted concatenation of every feature group.
 - Cosine similarity over the combined matrix.
+
+These steps run in `notebooks/02_ContentBased.ipynb`, which writes `model/CBFmodel.pkl`.
 
 The resulting matrix and anime metadata are stored in `model/CBFmodel.pkl`, which is what the application loads at runtime.
 
