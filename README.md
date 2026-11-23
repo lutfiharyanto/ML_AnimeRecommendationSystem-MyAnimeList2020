@@ -1,41 +1,80 @@
-# Anime Hybrid Recommender System
+# Anime Content-Based Recommender System
 
-A **Hybrid** anime recommendation system (combining Content-Based Filtering and Collaborative Filtering) utilizing the MyAnimeList 2020 dataset.
+A content-based anime recommendation system built on the MyAnimeList 2020 dataset. The system recommends anime similar to the titles a guest selects, using weighted content features and cosine similarity.
 
 ## Overview
 
-This project was developed for educational purposes regarding recommendation systems. The system integrates two approaches:
-- **Content-Based Filtering (CBF)**: Utilizes anime content features (synopsis, genres, studios, source, rating, type) via TF-IDF, vectorization, feature grouping, and One-Hot Encoding; it assigns weights to each feature, combines them, and calculates cosine similarity.
-- **Collaborative Filtering (CF)**: An SVD model trained using the Surprise library on a subsample of user rating data.
+The recommender uses **Content-Based Filtering (CBF)** only:
+
+- Anime metadata (synopsis, genres, studios, source, age rating, and type) is vectorized with TF-IDF and One-Hot Encoding.
+- Each feature group is multiplied by a manual weight, then the groups are concatenated into a single matrix.
+- Recommendations are ranked by cosine similarity against the selected favorites.
+
+Collaborative Filtering and the SVD model were removed from the project because they were not part of the shipped recommendation flow. The legacy rating files may still exist in `data/`, but nothing in the application reads them.
 
 ## Architecture
-```
-User Input (Guest Mode)
-├── Select favorite anime from dropdown
-│
-├── CBF: Find similar anime based on content
-│
-├── CF: Fans-based approach
-│   └── Find other users who like the same anime → see what other anime they like
-│
-└── Hybrid: Weighted average (alpha) of CBF and CF scores
-```
 
+```
+Guest input
+└── Select one or more favorite anime
+    │
+    ├── CBF: precomputed cosine similarity matrix
+    │   └── top candidates per favorite
+    │
+    └── Aggregate raw similarity (mean)
+        └── exclude selected favorites → top-N results
+```
 
 ## Dataset
-MyAnimeList 2020 - <https://www.kaggle.com/datasets/hernan4444/anime-recommendation-database-2020>
 
-Subsampling was performed by taking a maximum of ~652 ratings per anime to maintain representation for each title. ## Model
+MyAnimeList 2020: <https://www.kaggle.com/datasets/hernan4444/anime-recommendation-database-2020>
 
-### CBF
-- **Features**: Synopsis, Genres, Studios, Source, Rating (age), Type
-- **Manual weights**: Synopsis (0.50), Genres (0.30), Studios (0.05), Source (0.05), Rating (0.05), Type (0.05)
-- **Similarity**: Cosine Similarity on the combined weighted matrix
+The content-based pipeline uses two tables:
 
-### CF
-- **Algorithm**: SVD (Singular Value Decomposition) from the Surprise library
-- **Training**: On a subsample of 5 million ratings (scale 1–10)
-- **Reader**: Rating scale (1, 10)
+- `anime.csv` — metadata such as genres, studios, source, rating, and type
+- `anime_with_synopsis.csv` — synopsis per anime
+
+## Model
+
+### Features and weights
+
+| Feature | Weight |
+| --- | --- |
+| Synopsis | 0.50 |
+| Genres | 0.30 |
+| Studios | 0.05 |
+| Source | 0.05 |
+| Rating (age) | 0.05 |
+| Type | 0.05 |
+
+The weights are not all equal because not every field carries the same amount of relevant signal. Synopsis and genres describe what an anime is about, while studios, source, age rating, and type are supporting signals.
+
+### Preprocessing
+
+1. Select `MAL_ID`, `Name`, `Genres`, `Type`, `Studios`, `Source`, and `Rating` from `anime.csv`.
+2. Merge `Synopsis` from `anime_with_synopsis.csv` on `MAL_ID`.
+3. Drop pseudo-values in `Genres`, `Type`, and `Rating`, then drop rows without a synopsis.
+4. Normalize text: lowercase, remove punctuation and stopwords, then lemmatize.
+
+### Vectorization and similarity
+
+- TF-IDF for synopsis (up to 5,000 features, unigrams and bigrams), genres (100 features), and studios (200 features).
+- One-Hot Encoding for source, age rating, and type.
+- Weighted concatenation of every feature group.
+- Cosine similarity over the combined matrix.
+
+The resulting matrix and anime metadata are stored in `model/CBFmodel.pkl`, which is what the application loads at runtime.
+
+### Recommendation logic
+
+`CBFmodel.recommend(fav_ids, top_n=20, candidate_pool=30, exclude_favorites=True)`:
+
+1. Takes the top `candidate_pool` neighbors for each selected favorite.
+2. Aggregates candidates by the **mean of their raw cosine similarity**. Scores are not normalized or re-weighted, so the feature weights stay exactly as built and strong matches are not inflated into weak ones.
+3. Removes the selected favorites from the result when `exclude_favorites` is `True`.
+4. Returns the top `top_n` rows with `MAL_ID`, `Name`, `Genres`, `Type`, `Synopsis`, and `score`.
+
+Empty or invalid input returns an empty DataFrame with the same columns, so callers always get a consistent shape.
 
 ## How to Run
 
@@ -43,8 +82,46 @@ Subsampling was performed by taking a maximum of ~652 ratings per anime to maint
 # 1. Install dependencies
 uv sync
 
-# 2. Ensure the model and data are present in the model/ and data/processed/ folders
+# 2. Make sure model/CBFmodel.pkl exists
+#    (it is not tracked by Git because *.pkl is ignored)
 
-# 3. Run Streamlit
+# 3. Run the Streamlit app
 uv run streamlit run src/app.py
 ```
+
+To rebuild the artifact from scratch, download the dataset into `data/raw/`, then run:
+
+1. `notebooks/01_Preprocessing.ipynb` → produces `data/processed/anime_cleaned.csv`
+2. `notebooks/02_ContentBased.ipynb` → produces `model/CBFmodel.pkl`
+
+## Project Structure
+
+```
+.
+├── data/
+│   ├── raw/                 # Kaggle CSVs (ignored by Git)
+│   └── processed/           # Cleaned anime metadata (ignored by Git)
+├── model/
+│   ├── CBFmodel.py          # Loads the artifact and ranks recommendations
+│   └── CBFmodel.pkl         # Cosine matrix + anime metadata (ignored by Git)
+├── notebooks/
+│   ├── 00_EDA.ipynb
+│   ├── 01_Preprocessing.ipynb
+│   └── 02_ContentBased.ipynb
+├── src/
+│   └── app.py               # Streamlit UI
+├── pyproject.toml
+└── README.md
+```
+
+## Requirements
+
+- Python 3.12 (see `.python-version`)
+- Around 2 GB of free RAM to load `model/CBFmodel.pkl` (the artifact itself is ~1.8 GB)
+
+## Limitations
+
+- **No personalization**: recommendations are based only on the selected favorites, not on user history.
+- **Cold start**: the guest must choose at least one anime.
+- **Content similarity only**: scores reflect metadata and synopsis similarity, not popularity or community ratings.
+- **Fixed weights**: feature weights are manual and applied when the artifact is built; changing them requires rebuilding the matrix.
