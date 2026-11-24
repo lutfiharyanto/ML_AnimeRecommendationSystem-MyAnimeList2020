@@ -1,7 +1,7 @@
 import joblib
 import pandas as pd
 
-RESULT_COLUMNS = ['MAL_ID', 'Name', 'Genres', 'Type', 'Synopsis', 'score']
+RESULT_COLUMNS = ['MAL_ID', 'Name', 'Genres', 'Type', 'Studios', 'Source', 'Synopsis', 'score']
 
 
 class CBFmodel:
@@ -68,7 +68,7 @@ class CBFmodel:
 
         # Join anime metadata for display purposes in the UI
         recs = scores.merge(
-            self.anime[['MAL_ID', 'Name', 'Genres', 'Type', 'Synopsis']],
+            self.anime[['MAL_ID', 'Name', 'Genres', 'Type', 'Studios', 'Source', 'Synopsis']],
             left_on='anime_id', right_on='MAL_ID', how='inner'
         ).rename(columns={'similarity': 'score'})
 

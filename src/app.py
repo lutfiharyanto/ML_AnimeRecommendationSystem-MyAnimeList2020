@@ -42,5 +42,11 @@ if st.button('Recommend'):
             for _, row in recs.iterrows():
                 st.write(f"**{row['Name']}** ({row['Type']}) - {row['score']:.3f}")
                 st.caption(f"{row['Genres']}")
+                # Studios and Source are display-only metadata, so hide placeholders.
+                meta = ' · '.join(
+                    value for value in (row['Studios'], row['Source'])
+                    if str(value).strip() and str(value).strip().lower() != 'unknown'
+                ) or '-'
+                st.caption(meta)
                 st.caption(f"{row['Synopsis']}")
                 st.divider()
